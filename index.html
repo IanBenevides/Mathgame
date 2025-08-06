@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo: Máquina de Funções</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 flex items-center justify-center min-h-screen">
+
+    <div class="w-full max-w-md mx-auto bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 md:p-8 text-center">
+        
+        <!-- Cabeçalho -->
+        <h1 class="text-3xl font-bold text-gray-800 dark:text-white">Máquina de Funções</h1>
+        <p class="text-gray-500 dark:text-gray-400 mt-2 mb-6">Calcule o valor de f(x) e teste seus conhecimentos!</p>
+
+        <!-- Placar -->
+        <div class="bg-blue-100 dark:bg-blue-900/50 border-2 border-blue-200 dark:border-blue-700 rounded-lg p-3 mb-6">
+            <p class="text-lg font-medium text-blue-800 dark:text-blue-200">Pontuação: <span id="score" class="font-bold">0</span></p>
+        </div>
+
+        <!-- Problema -->
+        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-6 my-6">
+            <p class="text-xl md:text-2xl font-mono text-gray-700 dark:text-gray-200" id="function-display">f(x) = 2x + 5</p>
+            <p class="text-lg md:text-xl text-gray-600 dark:text-gray-300 mt-2">para <span id="x-value" class="font-bold">x = 3</span></p>
+        </div>
+
+        <!-- Área de Resposta -->
+        <div>
+            <label for="answer-input" class="sr-only">Sua resposta</label>
+            <input type="number" id="answer-input" class="w-full px-4 py-3 text-center text-xl font-bold bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="Digite f(x)...">
+        </div>
+
+        <!-- Botões -->
+        <div class="mt-6">
+            <button id="check-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                Verificar
+            </button>
+            <button id="next-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 hidden">
+                Próximo Desafio
+            </button>
+        </div>
+
+        <!-- Mensagem de Feedback -->
+        <p id="feedback" class="mt-6 h-6 text-lg font-semibold"></p>
+
+    </div>
+
+    <script>
+        // Elementos do DOM
+        const functionDisplay = document.getElementById('function-display');
+        const xValueDisplay = document.getElementById('x-value');
+        const answerInput = document.getElementById('answer-input');
+        const checkBtn = document.getElementById('check-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const scoreDisplay = document.getElementById('score');
+        const feedbackDisplay = document.getElementById('feedback');
+
+        // Estado do Jogo
+        let score = 0;
+        let correctAnswer = 0;
+
+        /**
+         * Gera um número inteiro aleatório dentro de um intervalo.
+         * @param {number} min - O valor mínimo (inclusivo).
+         * @param {number} max - O valor máximo (inclusivo).
+         * @returns {number} O número aleatório gerado.
+         */
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        /**
+         * Gera e exibe um novo problema de função.
+         */
+        function generateProblem() {
+            // Gera coeficientes 'a' e 'b' para a função f(x) = ax + b
+            let a = getRandomInt(-5, 5);
+            // Garante que 'a' não seja zero para ser uma função de 1º grau
+            if (a === 0) a = 1; 
+            
+            let b = getRandomInt(-10, 10);
+            
+            // Gera um valor para 'x'
+            const x = getRandomInt(-10, 10);
+
+            // Calcula a resposta correta
+            correctAnswer = a * x + b;
+
+            // Formata a exibição da função de forma legível
+            let b_display = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+            if (b === 0) b_display = ''; // Não mostra + 0
+            
+            let a_display = a === 1 ? 'x' : (a === -1 ? '-x' : `${a}x`);
+
+            // Atualiza a interface
+            functionDisplay.textContent = `f(x) = ${a_display} ${b_display}`;
+            xValueDisplay.textContent = `x = ${x}`;
+            
+            // Reseta a interface para o novo problema
+            feedbackDisplay.textContent = '';
+            answerInput.value = '';
+            answerInput.classList.remove('shake');
+            answerInput.disabled = false;
+            checkBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            answerInput.focus();
+        }
+
+        /**
+         * Verifica a resposta do usuário.
+         */
+        function checkAnswer() {
+            const userAnswer = parseInt(answerInput.value, 10);
+
+            if (isNaN(userAnswer)) {
+                feedbackDisplay.textContent = 'Por favor, digite um número.';
+                feedbackDisplay.className = 'mt-6 h-6 text-lg font-semibold text-yellow-600 dark:text-yellow-400';
+                return;
+            }
+
+            if (userAnswer === correctAnswer) {
+                // Resposta Correta
+                score++;
+                scoreDisplay.textContent = score;
+                feedbackDisplay.textContent = 'Correto! 🎉';
+                feedbackDisplay.className = 'mt-6 h-6 text-lg font-semibold text-green-600 dark:text-green-400';
+                checkBtn.classList.add('hidden');
+                nextBtn.classList.remove('hidden');
+                answerInput.disabled = true;
+            } else {
+                // Resposta Incorreta
+                feedbackDisplay.textContent = 'Incorreto. Tente novamente!';
+                feedbackDisplay.className = 'mt-6 h-6 text-lg font-semibold text-red-600 dark:text-red-400';
+                answerInput.classList.add('shake');
+                // Remove a classe de animação para que possa ser reativada
+                setTimeout(() => answerInput.classList.remove('shake'), 500);
+            }
+        }
+
+        // Event Listeners
+        checkBtn.addEventListener('click', checkAnswer);
+        nextBtn.addEventListener('click', generateProblem);
+        answerInput.addEventListener('keydown', (event) => {
+            // Permite verificar a resposta pressionando a tecla "Enter"
+            if (event.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        // Inicia o jogo ao carregar a página
+        window.onload = generateProblem;
+
+    </script>
+</body>
+</html>
+
